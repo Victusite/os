@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>NovaOS Mobile</title>
+    <style>
+        :root {
+            --accent: #6366f1;
+            --text: #f8fafc;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-tap-highlight-color: transparent; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+
+        body {
+            height: 100dvh;
+            width: 100vw;
+            background: radial-gradient(circle at 20% 20%, #4c1d95 0%, #1e1b4b 45%, #020617 100%);
+            color: var(--text);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        #statusbar {
+            height: 36px;
+            padding: 0 18px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 13px;
+            font-weight: 600;
+            z-index: 1000;
+            background: rgba(0, 0, 0, 0.25);
+            backdrop-filter: blur(10px);
+        }
+
+        /* Écran de verrouillage */
+        #lockscreen {
+            position: fixed;
+            inset: 0;
+            background: radial-gradient(circle at 50% 20%, #311042 0%, #090d16 100%);
+            z-index: 900;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            padding: 85px 24px 55px;
+            transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.3s;
+        }
+
+        #lockscreen.unlocked {
+            transform: translateY(-100%);
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .lock-clock { text-align: center; }
+        .lock-time { font-size: 68px; font-weight: 700; letter-spacing: -2px; line-height: 1; }
+        .lock-date { font-size: 17px; opacity: 0.85; margin-top: 8px; text-transform: capitalize; }
+
+        .unlock-btn {
+            background: rgba(255, 255, 255, 0.14);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            color: white;
+            padding: 16px 36px;
+            border-radius: 30px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.4);
+        }
+        .unlock-btn:active { transform: scale(0.94); background: rgba(255, 255, 255, 0.25); }
+
+        /* Écran d'accueil */
+        #homescreen {
+            flex: 1;
+            padding: 16px 20px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            max-width: 600px;
+            width: 100%;
+            margin: 0 auto;
+        }
+
+        .widget-clock {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 24px;
+            padding: 20px;
+        }
+
+        .widget-clock .big-time { font-size: 44px; font-weight: 700; line-height: 1; letter-spacing: -1px; }
+        .widget-clock .date-sub { font-size: 14px; opacity: 0.8; margin-top: 6px; text-transform: capitalize; }
+
+        .app-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 20px 12px;
+            margin-top: 24px;
+            margin-bottom: auto;
+        }
+
+        .app-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+            cursor: pointer;
+            transition: transform 0.15s;
+        }
+        .app-item:active { transform: scale(0.88); }
+
+        .app-icon {
+            width: 62px;
+            height: 62px;
+            border-radius: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            box-shadow: 0 8px 16px rgba(0,0,0,0.3);
+            border: 1px solid rgba(255,255,255,0.18);
+        }
+
+        .app-item span { font-size: 12px; font-weight: 500; text-shadow: 0 1px 3px rgba(0,0,0,0.7); }
+
+        #mobile-dock {
+            background: rgba(255, 255, 255, 0.12);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            border-radius: 28px;
+            padding: 12px;
+            display: flex;
+            justify-content: space-around;
+            margin-bottom: 10px;
+        }
+
+        /* Fenêtres d'application */
+        #app-view {
+            position: fixed;
+            inset: 0;
+            background: #0f172a;
+            z-index: 500;
+            display: none;
+            flex-direction: column;
+            padding-top: 36px;
+            animation: slideUp 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        @keyframes slideUp {
+            from { transform: translateY(100%); }
+            to { transform: translateY(0); }
+        }
+
+        .app-header {
+            height: 46px;
+            background: #1e293b;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 14px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .back-btn {
+            background: rgba(255,255,255,0.12);
+            border: none;
+            color: white;
+            padding: 6px 14px;
+            border-radius: 12px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        #app-body { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+
+        /* Navigateur & Calculatrice */
+        .mob-browser-bar { display: flex; gap: 6px; padding: 8px 10px; background: #0f172a; }
+        .mob-browser-bar input {
+            flex: 1; background: #1e293b; border: 1px solid rgba(255,255,255,0.15);
+            color: white; padding: 8px 12px; border-radius: 10px; font-size: 13px; outline: none;
+        }
+        .mob-browser-bar button {
+            background: var(--accent); border: none; color: white; padding: 0 14px; border-radius: 10px; font-weight: 600;
+        }
+        .mob-bookmarks { display: flex; gap: 6px; padding: 0 10px 8px; background: #0f172a; overflow-x: auto; }
+        .mob-chip { background: #1e293b; padding: 5px 12px; border-radius: 14px; font-size: 12px; white-space: nowrap; cursor: pointer; }
+        iframe { flex: 1; width: 100%; border: none; background: white; }
+
+        .calc-wrap {
+            flex: 1; display: flex; flex-direction: column; justify-content: flex-end;
+            padding: 20px; max-width: 450px; width: 100%; margin: 0 auto;
+        }
+        .calc-display {
+            font-size: 52px; font-weight: 600; text-align: right; padding: 16px 10px;
+            overflow-x: auto; white-space: nowrap;
+        }
+        .calc-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+        .calc-btn {
+            aspect-ratio: 1; border-radius: 50%; border: none; font-size: 24px; font-weight: 600;
+            background: #1e293b; color: white; cursor: pointer;
+        }
+        .calc-btn:active { opacity: 0.7; }
+        .calc-op { background: #f59e0b; color: white; }
+        .calc-top { background: #475569; color: white; }
+
+        #home-indicator-area {
+            height: 26px; display: flex; align-items: center; justify-content: center;
+            z-index: 1000; cursor: pointer;
+        }
+        .home-bar { width: 135px; height: 5px; background: rgba(255, 255, 255, 0.75); border-radius: 10px; }
+    </style>
+</head>
+<body>
+
+    <div id="statusbar">
+        <span id="status-time">12:00</span>
+        <span>NovaOS</span>
+        <span>5G 🔋 100%</span>
+    </div>
+
+    <div id="lockscreen">
+        <div class="lock-clock">
+            <div class="lock-time" id="lock-time">12:00</div>
+            <div class="lock-date" id="lock-date">Dimanche 20 Décembre</div>
+        </div>
+        <div style="text-align: center;">
+            <div style="font-size: 32px; margin-bottom: 16px;">🔒</div>
+            <button class="unlock-btn" onclick="unlockPhone()">Toucher pour déverrouiller</button>
+        </div>
+    </div>
+
+    <div id="homescreen">
+        <div class="widget-clock">
+            <div class="big-time" id="big-time">12:00</div>
+            <div class="date-sub" id="date-sub">Dimanche 20 Décembre</div>
+        </div>
+
+        <div class="app-grid">
+            <div class="app-item" onclick="openMobileApp('browser', 'https://wikipedia.org')">
+                <div class="app-icon" style="background: linear-gradient(135deg, #3b82f6, #1d4ed8);">🌐</div>
+                <span>Safari</span>
+            </div>
+            <div class="app-item" onclick="openMobileApp('browser', 'https://openstreetmap.org')">
+                <div class="app-icon" style="background: linear-gradient(135deg, #10b981, #047857);">🗺️</div>
+                <span>Plans</span>
+            </div>
+            <div class="app-item" onclick="openMobileApp('calc')">
+                <div class="app-icon" style="background: linear-gradient(135deg, #f97316, #c2410c);">🧮</div>
+                <span>Calculette</span>
+            </div>
+            <div class="app-item" onclick="openMobileApp('browser', 'https://play2048.co')">
+                <div class="app-icon" style="background: linear-gradient(135deg, #f59e0b, #b45309);">🎮</div>
+                <span>2048</span>
+            </div>
+            <div class="app-item" onclick="openMobileApp('notepad')">
+                <div class="app-icon" style="background: linear-gradient(135deg, #eab308, #ca8a04);">📝</div>
+                <span>Notes</span>
+            </div>
+            <div class="app-item" onclick="openMobileApp('terminal')">
+                <div class="app-icon" style="background: linear-gradient(135deg, #334155, #0f172a);">💻</div>
+                <span>Terminal</span>
+            </div>
+            <div class="app-item" onclick="openMobileApp('browser', 'https://wikinews.org')">
+                <div class="app-icon" style="background: linear-gradient(135deg, #ef4444, #b91c1c);">📰</div>
+                <span>Actus</span>
+            </div>
+            <div class="app-item" onclick="lockPhone()">
+                <div class="app-icon" style="background: linear-gradient(135deg, #64748b, #334155);">🔒</div>
+                <span>Verrouiller</span>
+            </div>
+        </div>
+
+        <div id="mobile-dock">
+            <div class="app-item" onclick="openMobileApp('browser', 'https://wikipedia.org')">
+                <div class="app-icon" style="background: linear-gradient(135deg, #3b82f6, #1d4ed8);">🌐</div>
+            </div>
+            <div class="app-item" onclick="openMobileApp('calc')">
+                <div class="app-icon" style="background: linear-gradient(135deg, #f97316, #c2410c);">🧮</div>
+            </div>
+            <div class="app-item" onclick="openMobileApp('notepad')">
+                <div class="app-icon" style="background: linear-gradient(135deg, #eab308, #ca8a04);">📝</div>
+            </div>
+            <div class="app-item" onclick="openMobileApp('terminal')">
+                <div class="app-icon" style="background: linear-gradient(135deg, #334155, #0f172a);">💻</div>
+            </div>
+        </div>
+    </div>
+
+    <div id="app-view">
+        <div class="app-header">
+            <button class="back-btn" onclick="closeMobileApp()">‹ Accueil</button>
+            <span id="app-title" style="font-size: 14px; font-weight: 600;">Application</span>
+            <div style="width: 60px;"></div>
+        </div>
+        <div id="app-body"></div>
+    </div>
+
+    <div id="home-indicator-area" onclick="closeMobileApp()" title="Retour à l'accueil">
+        <div class="home-bar"></div>
+    </div>
+<script>
+    function updateMobileClock() {
+        const now = new Date();
+        const timeStr = now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+        const dateStr = now.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+        document.getElementById('status-time').textContent = timeStr;
+        document.getElementById('big-time').textContent = timeStr;
+        document.getElementById('date-sub').textContent = dateStr;
+        document.getElementById('lock-time').textContent = timeStr;
+        document.getElementById('lock-date').textContent = dateStr;
+    }
+    setInterval(updateMobileClock, 1000);
+    updateMobileClock();
+
+    function unlockPhone() {
+        document.getElementById('lockscreen').classList.add('unlocked');
+    }
+
+    function lockPhone() {
+        closeMobileApp();
+        document.getElementById('lockscreen').classList.remove('unlocked');
+    }
+
+    let calcExpr = '0';
+
+    function openMobileApp(type, param = '') {
+        const view = document.getElementById('app-view');
+        const body = document.getElementById('app-body');
+        const title = document.getElementById('app-title');
+
+        view.style.display = 'flex';
+
+        if (type === 'browser') {
+            title.textContent = 'Safari';
+            const url = param || 'https://wikipedia.org';
+            body.innerHTML = `
+                <div class="mob-browser-bar">
+                    <input type="text" id="mob-url" value="${url}" onkeydown="if(event.key==='Enter') mobNavigate()">
+                    <button onclick="mobNavigate()">OK</button>
+                </div>
+                <div class="mob-bookmarks">
+                    <span class="mob-chip" onclick="mobLoad('https://wikipedia.org')">📚 Wikipédia</span>
+                    <span class="mob-chip" onclick="mobLoad('https://openstreetmap.org')">🗺️ Cartes</span>
+                    <span class="mob-chip" onclick="mobLoad('https://play2048.co')">🎮 2048</span>
+                    <span class="mob-chip" onclick="mobLoad('https://wikinews.org')">📰 Actus</span>
+                    <span class="mob-chip" onclick="mobLoad('https://bing.com')">🔍 Bing</span>
+                </div>
+                <iframe id="mob-frame" src="${url}" sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe>
+            `;
+        } else if (type === 'calc') {
+            title.textContent = 'Calculatrice';
+            calcExpr = '0';
+            body.innerHTML = `
+                <div class="calc-wrap">
+                    <div class="calc-display" id="calc-disp">0</div>
+                    <div class="calc-grid">
+                        <button class="calc-btn calc-top" onclick="calcPress('C')">AC</button>
+                        <button class="calc-btn calc-top" onclick="calcPress('(')">(</button>
+                        <button class="calc-btn calc-top" onclick="calcPress(')')">)</button>
+                        <button class="calc-btn calc-op" onclick="calcPress('/')">÷</button>
+                        <button class="calc-btn" onclick="calcPress('7')">7</button>
+                        <button class="calc-btn" onclick="calcPress('8')">8</button>
+                        <button class="calc-btn" onclick="calcPress('9')">9</button>
+                        <button class="calc-btn calc-op" onclick="calcPress('*')">×</button>
+                        <button class="calc-btn" onclick="calcPress('4')">4</button>
+                        <button class="calc-btn" onclick="calcPress('5')">5</button>
+                        <button class="calc-btn" onclick="calcPress('6')">6</button>
+                        <button class="calc-btn calc-op" onclick="calcPress('-')">−</button>
+                        <button class="calc-btn" onclick="calcPress('1')">1</button>
+                        <button class="calc-btn" onclick="calcPress('2')">2</button>
+                        <button class="calc-btn" onclick="calcPress('3')">3</button>
+                        <button class="calc-btn calc-op" onclick="calcPress('+')">+</button>
+                        <button class="calc-btn" style="grid-column: span 2; aspect-ratio: auto; border-radius: 40px;" onclick="calcPress('0')">0</button>
+                        <button class="calc-btn" onclick="calcPress('.')">,</button>
+                        <button class="calc-btn calc-op" onclick="calcPress('=')">=</button>
+                    </div>
+                </div>
+            `;
+        } else if (type === 'notepad') {
+            title.textContent = 'Notes';
+            const saved = localStorage.getItem('novaos_mob_note') || 'Bienvenue sur NovaOS Mobile !\n\nVos notes sont sauvegardées automatiquement.';
+            body.innerHTML = `<textarea style="flex:1; background:#0f172a; color:#f8fafc; border:none; padding:18px; font-size:16px; line-height:1.5; outline:none; resize:none;" oninput="localStorage.setItem('novaos_mob_note', this.value)">${saved}</textarea>`;
+        } else if (type === 'terminal') {
+            title.textContent = 'Terminal';
+            body.innerHTML = `
+                <div style="flex:1; background:#020617; color:#4ade80; font-family:monospace; padding:14px; font-size:13px; overflow-y:auto;" onclick="this.querySelector('input').focus()">
+                    <div>NovaOS Mobile Shell v2.0</div>
+                    <div>Tapez <b>help</b> pour les commandes.</div>
+                    <div id="mob-term-out"></div>
+                    <div style="display:flex; gap:6px; margin-top:8px;">
+                        <span>$</span>
+                        <input type="text" style="flex:1; background:transparent; border:none; color:white; font-family:monospace; outline:none;" onkeydown="mobTerminal(event, this)" autofocus>
+                    </div>
+                </div>
+            `;
+        }
+    }
+
+    function calcPress(val) {
+        const disp = document.getElementById('calc-disp');
+        if (val === 'C') {
+            calcExpr = '0';
+        } else if (val === '=') {
+            try {
+                calcExpr = String(Function('"use strict";return (' + calcExpr + ')')());
+            } catch {
+                calcExpr = 'Erreur';
+            }
+        } else {
+            if (calcExpr === '0' || calcExpr === 'Erreur') calcExpr = val;
+            else calcExpr += val;
+        }
+        disp.textContent = calcExpr;
+    }
+
+    function closeMobileApp() {
+        document.documentElement.requestFullscreen();
+        document.getElementById('app-view').style.display = 'none';
+        document.getElementById('app-body').innerHTML = '';
+    }
+
+    function mobNavigate() {
+        let url = document.getElementById('mob-url').value.trim();
+        if (!url.startsWith('http://') && !url.startsWith('https://')) {
+            url = 'https://' + url;
+            document.getElementById('mob-url').value = url;
+        }
+        document.getElementById('mob-frame').src = url;
+    }
+
+    function mobLoad(url) {
+        document.getElementById('mob-url').value = url;
+        document.getElementById('mob-frame').src = url;
+    }
+
+    function mobTerminal(e, input) {
+        if (e.key === 'Enter') {
+            const cmd = input.value.trim().toLowerCase();
+            const out = document.getElementById('mob-term-out');
+            out.innerHTML += `<div style="color:white; margin-top:4px;">$ ${cmd}</div>`;
+
+            if (cmd === 'help') out.innerHTML += `<div>Commandes : <b>date</b>, <b>wiki</b>, <b>lock</b>, <b>clear</b></div>`;
+            else if (cmd === 'date') out.innerHTML += `<div>${new Date().toLocaleString('fr-FR')}</div>`;
+            else if (cmd === 'wiki') openMobileApp('browser', 'https://wikipedia.org');
+            else if (cmd === 'lock') lockPhone();
+            else if (cmd === 'clear') out.innerHTML = '';
+            else if (cmd !== '') out.innerHTML += `<div style="color:#f87171;">Erreur : commande inconnue</div>`;
+
+            input.value = '';
+        }
+    }
+</script>
+</body>
+</html>
