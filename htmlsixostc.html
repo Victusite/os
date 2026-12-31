@@ -20,109 +20,61 @@ try{
 function syncFullscreenLabel(){let b=document.querySelector('#systemFullscreenBtn');if(b){b.textContent=document.fullscreenElement?'🗗 Quitter le plein écran':'⛶ Mettre en plein écran';b.setAttribute('aria-pressed',String(!!document.fullscreenElement))}}
 document.addEventListener('fullscreenchange',syncFullscreenLabel);
 $('#menu').onclick=()=>{open('about');let fullBtn=btn('⛶ Mettre en plein écran',toggleSystemFullscreen,true);fullBtn.id='systemFullscreenBtn';pane.prepend(row(fullBtn,btn('🔄 Redémarrer',restart),btn('⏻ Éteindre',shutdown),btn('⚙ Paramètres',()=>open('settings'))));syncFullscreenLabel()};$('#off').onclick=shutdown;$('#wake').onclick=()=>location.reload();document.addEventListener('keydown',e=>{if(e.key==='Escape')goHome()});$('#date').textContent=new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});setWallpaper();updateIcons();setTimeout(()=>$('#boot').classList.add('hide'),1100)})();
-</script><script>(() => {
-  let deferredPrompt = null;
+</script><script>
+  // 👉 METS L'URL DE TON ICÔNE ICI (format PNG carré, min 192x192px) :
+  const ICONE_URL = "https://victusiteyt.wordpress.com/wp-content/uploads/2026/12/designer-29.png";
 
-  const isInstalled = () =>
-    window.matchMedia("(display-mode: standalone)").matches ||
-    window.navigator.standalone === true;
+  // 1. Manifeste avec ton icône
+  const m = {
+    name: document.title || "HTML6 OS App",
+    short_name: "HTML6 OS",
+    start_url: location.href,
+    display: "standalone",
+    icons: [
+      { src: ICONE_URL, sizes: "192x192", type: "image/png" },
+      { src: ICONE_URL, sizes: "512x512", type: "image/png" }
+    ]
+  };
+  const l = document.createElement('link');
+  l.rel = 'manifest';
+  l.href = 'data:application/manifest+json,' + encodeURIComponent(JSON.stringify(m));
+  document.head.appendChild(l);
 
-  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
-    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-
-  // Création du bouton en JavaScript
-  const installButton = document.createElement("button");
-
-  installButton.id = "installHTML6";
-  installButton.type = "button";
-  installButton.textContent = "📲 Installer HTML6 OS";
-
-  // Style directement en JavaScript
-  Object.assign(installButton.style, {
-    display: "none",
-    position: "fixed",
-    bottom: "85px",
-    left: "50%",
-    transform: "translateX(-50%)",
-    zIndex: "9999",
-    background: "#5796fb",
-    color: "#ffffff",
-    border: "none",
-    borderRadius: "16px",
-    padding: "15px 22px",
-    fontSize: "16px",
-    fontWeight: "bold",
-    boxShadow: "0 6px 25px #0008",
-    cursor: "pointer",
-    width: "max-content",
-    maxWidth: "90%"
-  });
-
-  document.body.appendChild(installButton);
-
-  function updateButton() {
-    installButton.style.display =
-      !isInstalled() && (deferredPrompt || isIOS)
-        ? "block"
-        : "none";
+  // 2. Service Worker (toujours obligatoire à côté de la page)
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js');
   }
 
-  // Installation Android / ordinateur
-  window.addEventListener("beforeinstallprompt", event => {
-    event.preventDefault();
-    deferredPrompt = event;
-    updateButton();
+  // 3. Popup automatique avec aperçu de ton icône
+  const popup = document.createElement('div');
+  popup.style.cssText = 'display:none;position:fixed;inset:0;background:rgba(0,0,0,0.6);align-items:center;justify-content:center;font-family:sans-serif;z-index:99999;';
+  popup.innerHTML = `
+    <div style="background: white;padding:25px;border-radius:14px;max-width:320px;text-align:center;box-shadow:0 10px 25px rgba(0,0,0,0.3);margin:15px;">
+      <img src="${ICONE_URL}" alt="Icône" style="width:64px;height:64px;border-radius:14px;margin-bottom:10px;object-fit:cover;">
+      <h2 style="margin-top:0;font-size:20px;color:#111;">Installer l'application</h2>
+      <p style="color:#444;font-size:15px;">Installez l'app HTML6 OS !</p>
+      <button id="pwa-ok" style="background:#007bff;color:#fff;border:none;padding:12px 20px;font-size:16px;border-radius:8px;cursor:pointer;width:100%;margin-top:10px;font-weight:bold;">Installer maintenant</button>
+      <button id="pwa-no" style="background:transparent;border:none;color:#666;margin-top:10px;cursor:pointer;font-size:14px;">Plus tard</button>
+    </div>
+  `;
+  document.body.appendChild(popup);
+
+  let deferredPrompt;
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    popup.style.display = 'flex';
   });
 
-  installButton.addEventListener("click", async () => {
-    if (isInstalled()) {
-      updateButton();
-      return;
-    }
-
-    if (deferredPrompt) {
-      const promptEvent = deferredPrompt;
-      deferredPrompt = null;
-
-      installButton.style.display = "none";
-
-      try {
-        await promptEvent.prompt();
-
-        const choice = await promptEvent.userChoice;
-
-        if (choice.outcome === "accepted") {
-          installButton.style.display = "none";
-        }
-      } catch (error) {
-        console.error("Installation impossible :", error);
-      }
-
-      updateButton();
-
-    } else if (isIOS) {
-      alert(
-        "📲 Installer HTML6 OS App\n\n" +
-        "1. Ouvre cette page dans Safari.\n" +
-        "2. Appuie sur Partager.\n" +
-        "3. Choisis « Sur l'écran d'accueil ».\n" +
-        "4. Appuie sur Ajouter."
-      );
-    }
-  });
-
-  // Masquer le bouton après installation
-  window.addEventListener("appinstalled", () => {
+  document.getElementById('pwa-ok').onclick = async () => {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    await deferredPrompt.userChoice;
     deferredPrompt = null;
-    installButton.style.display = "none";
-  });
+    popup.style.display = 'none';
+  };
 
-  // Détecter le passage en mode application
-  const displayMode = window.matchMedia(
-    "(display-mode: standalone)"
-  );
-
-  displayMode.addEventListener?.("change", updateButton);
-
-  updateButton();
-})();</script></body></html>
+  document.getElementById('pwa-no').onclick = () => {
+    popup.style.display = 'none';
+  };
+</script></body></html>
