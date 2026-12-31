@@ -20,7 +20,7 @@ try{
 function syncFullscreenLabel(){let b=document.querySelector('#systemFullscreenBtn');if(b){b.textContent=document.fullscreenElement?'🗗 Quitter le plein écran':'⛶ Mettre en plein écran';b.setAttribute('aria-pressed',String(!!document.fullscreenElement))}}
 document.addEventListener('fullscreenchange',syncFullscreenLabel);
 $('#menu').onclick=()=>{open('about');let fullBtn=btn('⛶ Mettre en plein écran',toggleSystemFullscreen,true);fullBtn.id='systemFullscreenBtn';pane.prepend(row(fullBtn,btn('🔄 Redémarrer',restart),btn('⏻ Éteindre',shutdown),btn('⚙ Paramètres',()=>open('settings'))));syncFullscreenLabel()};$('#off').onclick=shutdown;$('#wake').onclick=()=>location.reload();document.addEventListener('keydown',e=>{if(e.key==='Escape')goHome()});$('#date').textContent=new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});setWallpaper();updateIcons();setTimeout(()=>$('#boot').classList.add('hide'),1100)})();
-</script>(() => {
+</script><script>(() => {
   let deferredPrompt = null;
 
   const isInstalled = () =>
@@ -125,4 +125,4 @@ $('#menu').onclick=()=>{open('about');let fullBtn=btn('⛶ Mettre en plein écra
   displayMode.addEventListener?.("change", updateButton);
 
   updateButton();
-})();</body></html>
+})();</script></body></html>
